@@ -1,0 +1,150 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>ultracapture · macOS 交互原型</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font:14px -apple-system,BlinkMacSystemFont,"PingFang SC",sans-serif;color:#20242b;--blue:#087dfa;--muted:#737985;--line:#e2e4e9;--panel:white;--bg:#f9f9fb;--hover:#8392a51a;--side:#eef3f9dc;--stage:#e9eff7;--shadow:0 1px 3px #142d4920;user-select:none;background:#aacbe8}
+body.dark{--panel:#36383d;--bg:#26272b;--side:#202731e8;--line:#ffffff22;--muted:#afb6c2;--stage:#3b475b;--hover:#ffffff14;color:#f5f6fa;--blue:#1685fc}
+canvas{position:fixed;inset:0;width:100%;height:100%;z-index:-1}.dark canvas{filter:brightness(.48)}
+button,select,input{font:inherit;color:inherit;cursor:pointer;accent-color:var(--blue)}button{display:inline-flex;align-items:center;justify-content:center;gap:7px;background:none;border:none;padding:6px 9px;border-radius:7px;white-space:nowrap}button:hover{background:var(--hover)}button:active{transform:scale(.975)}button:disabled{opacity:.4;cursor:default}button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #469aff80}svg{flex:none;vertical-align:middle}h1,h2,p{margin:0}h1{font-size:22px;letter-spacing:-.6px}h2{font-size:17px}p,small,.muted{color:var(--muted);font-size:13px;line-height:1.6}p{margin-top:4px}
+.bar,.line,.row,.brand,footer,.run,.keys,.inline{display:flex;align-items:center}.bar{height:32px;gap:5px;padding:0 16px;background:#ffffff57;backdrop-filter:blur(24px);position:relative;z-index:4;font-size:14px}.dark .bar{background:#181c2888}.bar button{height:28px;padding:0 10px;border-radius:5px}.bar .inline{gap:16px;padding:0 5px}.spacer{flex:1}.inline{gap:9px}.line,.row,footer,.run{justify-content:space-between;gap:12px}
+main{display:grid;place-items:center;min-height:calc(100dvh - 32px);padding:26px 16px}
+.window{display:grid;grid-template-columns:222px minmax(0,1fr);width:min(918px,100%);min-height:642px;box-shadow:0 32px 72px #0a203d47,0 8px 26px #17294526,0 0 0 1px #162b4330;border-radius:19px;overflow:hidden;backdrop-filter:blur(42px) saturate(135%)}.window.large{width:100%;min-height:calc(100dvh - 84px)}
+aside{padding:19px 14px 15px;background:var(--side);display:flex;flex-direction:column;border-right:1px solid #60738927;box-shadow:inset 1px 1px #ffffff48}.lights{display:flex;gap:8px;padding-left:7px}.lights button{background:#ff5e57;width:13px;height:13px;border-radius:50%;padding:0;box-shadow:inset 0 0 0 .6px #0002;color:transparent;font:bold 11px Arial}.lights button:nth-child(2){background:#ffbd2e}.lights button:nth-child(3){background:#28c840}.lights:hover button{color:#0009}
+.brand{gap:10px;padding:31px 7px 27px;font-size:20px;letter-spacing:-.9px;font-weight:680}.icon{border-radius:26%;box-shadow:0 2px 4px #00429626}
+nav button{justify-content:flex-start;width:100%;padding:10px 12px;gap:11px;margin:2px 0;font-size:14px;border-radius:9px}nav svg{color:var(--blue)}nav .active,nav .active:hover{background:var(--blue);color:white;font-weight:550;box-shadow:0 2px 4px #007bff20}nav .active svg{color:white}nav small{display:block;font-size:12px;margin:21px 12px 5px;font-weight:550}.run{margin: auto 5px 0;padding:15px 3px 0;border-top:1px solid #8294ac40;font-size:13px}.run button,.circle{border-radius:50%;padding:5px;color:var(--muted)}.dot{display:inline-block;width:8px;height:8px;border-radius:100%;background:#30c36d;box-shadow:0 0 0 3px #30c36d16}.off{background:#e6a126;box-shadow:none}
+article{background:var(--bg);padding:26px 32px 24px;display:flex;flex-direction:column;min-width:0}header{margin-bottom:19px}header .inline{gap:8px;font-size:13px;color:var(--muted)}header .dot{width:7px;height:7px}.stage{position:relative;display:grid;place-items:center;background:radial-gradient(ellipse at 50% 22%,#ffffff68,transparent 72%),var(--stage);border-radius:15px;box-shadow:inset 0 0 0 1px #8398b51a;overflow:hidden;height:clamp(210px,27vh,248px)}.stage>svg{width:100%;height:100%;position:absolute;inset:0}.stage button{position:absolute;right:13px;bottom:12px;background:#ffffffb8;color:#465871;box-shadow:var(--shadow);padding:7px}.stage button:hover{background:white}
+.gesture{padding:21px 1px 18px}.switch{width:38px;height:23px;padding:0;border-radius:15px;display:block;background:#92969f66;flex:none;transition:.18s}.switch:before{content:"";display:block;margin:2px;width:19px;height:19px;border-radius:100%;background:white;box-shadow:0 1px 4px #0003;transition:.2s}.switch[aria-checked=true]{background:var(--blue)}.switch[aria-checked=true]:before{transform:translateX(15px)}
+.group{border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:0 17px;box-shadow:0 1px 2px #18315106}.row{min-height:53px;padding:9px 0}.row+.row{border-top:1px solid var(--line)}.row>.inline>svg:first-child{color:var(--muted)}.pick{position:relative;display:flex;align-items:center;gap:8px;border-radius:6px;padding:5px 6px}.pick:hover,.pick:focus-within{background:var(--hover)}select{position:absolute;inset:0;opacity:0;width:100%}option{color:#222;background:white}.keys{gap:5px}kbd{font:500 14px -apple-system,sans-serif;min-width:28px;text-align:center;padding:4px 7px;border-radius:6px;background:var(--bg);border:1px solid var(--line);box-shadow:0 1px 1px #0002}input[type=range]{width:161px;margin:0;height:17px}.range{gap:12px;font-size:12px;color:var(--muted)}footer{padding-top:23px;margin-top:auto}.btn,.primary{padding:8px 16px;background:var(--panel);box-shadow:var(--shadow),0 0 0 1px #7d87962b;font-size:13px}.btn:hover{background:var(--bg)}.primary{background:linear-gradient(#208dff,#0075ed);color:white;box-shadow:0 1px 3px #0066d933,inset 0 0 0 1px #005dc122;font-weight:500;padding:9px 18px}.primary:hover{background:#076fe0}.sub{font-weight:600;margin:12px 1px;color:var(--muted);font-size:13px}.group+.sub{margin-top:26px}.center{text-align:center;padding:32px 0}.center h1{margin:15px 0 6px;letter-spacing:-1px;font-size:26px}.center p{margin:8px auto;max-width:330px}
+dialog,#pop{color:inherit;background:var(--bg);border:1px solid #8883;border-radius:18px;padding:24px;box-shadow:0 20px 60px #081b3c44;width:min(420px,95vw)}dialog::backdrop{background:#10203542;backdrop-filter:blur(4px)}dialog .group,dialog .stage{margin-top:19px}dialog .center{padding:5px 0 15px}dialog h2{font-size:18px}dialog .keys{height:82px;justify-content:center}.progress{height:6px;background:var(--line);border-radius:9px;margin:17px 0 10px;overflow:hidden}.progress div{height:100%;background:var(--blue)}.testing{touch-action:none;cursor:grab}.testing:active{cursor:grabbing}
+#pop{position:fixed;z-index:6;top:36px;padding:10px;width:286px;border-radius:14px}#pop>button{width:100%;justify-content:space-between;padding:8px 10px}#pop .line{padding:9px}hr{border:0;border-top:1px solid var(--line);margin:5px}#toast{position:fixed;bottom:24px;left:50%;transform:translateX(-50%);background:#202530ef;color:white;border-radius:12px;padding:11px 19px;z-index:9;font-size:13px;max-width:95vw;width:max-content}
+[hidden]{display:none!important}
+@media(max-width:760px){.window{grid-template-columns:162px minmax(0,1fr)}aside{padding:17px 8px}.brand{font-size:15px;gap:5px}.brand svg{width:28px}article{padding:22px 18px}.bar .extra{display:none}.range input{width:100px}}
+@media(max-width:600px){main{padding:10px;align-items:start}.window{display:block;min-height:0}aside{padding:10px}.lights,.brand,nav small,.bar .inline svg,.row>.inline>svg:first-child{display:none}nav{display:flex;justify-content:space-around}nav button{flex-direction:column;gap:3px;font-size:11px;padding:6px 3px}.run{display:none}.stage{height:180px}article{padding:17px 13px 20px}.group{padding:0 10px}.range{gap:5px}.range input{width:85px}.bar{padding:0 5px;font-size:12px}.row{font-size:13px}.gesture p{font-size:12px}.keys{gap:3px}kbd{min-width:21px;padding:4px}.row .keys button{padding:4px}.bar .inline{gap:0}h1{font-size:19px}}
+</style>
+<canvas id="land" aria-hidden="true"></canvas>
+<div class="bar" id="bar"></div>
+<main><div class="window" id="win"><aside><div class="lights"><button title="关闭窗口" data-do="close">×</button><button title="最小化" data-do="close">−</button><button title="缩放窗口" data-do="zoom">+</button></div><div class="brand"></div><nav></nav><div class="run"></div></aside><article></article></div></main>
+<div id="pop" hidden></div><dialog></dialog><div id="toast" role="status" hidden></div>
+<script>
+const $=s=>document.querySelector(s), win=$('#win'),pop=$('#pop'),modal=$('dialog'),article=$('article')
+function landscape(){
+const c=$('#land'),w=c.width=2200,h=c.height=1400,x=c.getContext('2d')
+let seed=98;const rand=()=>((seed=seed*16807%2147483647)/2147483647)
+function fill(a,b,start=0){let g=x.createLinearGradient(0,start,0,h);g.addColorStop(0,a);g.addColorStop(1,b);x.fillStyle=g}
+let sky=x.createLinearGradient(0,0,0,960);['#82b4ea','#bedaef','#ffe5cf'].forEach((a,i)=>sky.addColorStop(i/2,a));x.fillStyle=sky;x.fillRect(0,0,w,h)
+let glow=x.createRadialGradient(90,605,0,90,605,960);glow.addColorStop(0,'#ffeed8');glow.addColorStop(1,'#ffe4ce00');x.fillStyle=glow;x.fillRect(0,0,w,h)
+for(let [y,slope,col,end] of [[585,-180,'#99b4d2','#fff1de'],[750,225,'#7399bf','#f6e3d5'],[862,-267,'#527da9','#d2e4ec'],[1010,200,'#356392','#9ebbd4'],[1140,-252,'#295482','#729bc4'],[1320,211,'#173f66','#376897']]){
+let a=[0,0];for(let n=0;n<12;n++){let b=[];for(let i=1;i<a.length;i++)b.push(a[i-1],(a[i-1]+a[i])/2+(rand()-.5)*330*.625**n);a=[...b,0]}
+fill(col,end,y-210);x.beginPath();x.moveTo(0,h);a.forEach((v,i)=>x.lineTo(i*w/(a.length-1),y+slope*(2*i/(a.length-1)-1)+v));x.lineTo(w,h);x.fill()}
+let img=x.getImageData(0,0,w,h);for(let i=0;i<img.data.length;i+=4){let v=(rand()-.5)*6;for(let j=0;j<3;j++)img.data[i+j]+=v}x.putImageData(img,0,0)}
+landscape()
+const paths={pad:'M4 4H20Q22 4 22 6V18Q22 20 20 20H4Q2 20 2 18V6Q2 4 4 4ZM3 16H21',mouse:'M5 10C5 0 19 0 19 10V14C19 24 5 24 5 14ZM12 6V10',general:'M12 2L14 2.3 15 5 18 5 20 7 19 10 22 11V14L19 15 20 18 18 20 15 19 14 22H10L9 19 6 20 4 18 5 15 2 14V11L5 10 4 7 6 5 9 5 10 2.3ZM16 12A4 4 0 1 1 8 12A4 4 0 1 1 16 12',advanced:'M3 6H8M12 6H21M3 12H14M18 12H21M3 18H6M10 18H21M8 4V8H12V4ZM14 10V14H18V10ZM6 16V20H10V16Z',about:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M12 11V17M12 7V7.4',pause:'M9 6V18M15 6V18',play:'M6 4L19 12 6 20Z',replay:'M4 4V10H10M4 10A8.4 8.4 0 1 1 5 17',bolt:'M14 2L4 14H11L10 22 20 9H13Z',key:'M4 5H20Q22 5 22 7V17Q22 19 20 19H4Q2 19 2 17V7Q2 5 4 5M6 9H6.1M10 9H10.1M14 9H14.1M18 9H18.1M6 12H6.1M10 12H10.1M14 12H14.1M18 12H18.1M8 15H16',speed:'M3 18A10 10 0 1 1 21 18ZM12 14L17 9M6 13H7M8 9L9 10M12 7V8',edit:'M4 16L17 3Q18 2 19 3L21 5Q22 6 21 7L8 20 3 21ZM15 5L19 9',chev:'M7 9L12 4 17 9M7 15L12 20 17 15',wifi:'M2 8Q12 0 22 8M5 12Q12 6 19 12M8 16Q12 12 16 16M12 19V19.3',battery:'M2 6H20V18H2ZM23 11V13M5 9H17V15H5Z',close:'M6 6L18 18M6 18L18 6',check:'M4 12L10 18 20 6',logo:'M4 5V13A8 8 0 0 0 20 13V5M8 4V13A4 4 0 0 0 16 13V4M12 7V13'}
+const icon=(n,s=18)=>'<svg width="'+s+'" height="'+s+'" viewBox="0 0 24 24" fill="'+(n==='battery'?'currentColor':'none')+'" stroke="currentColor" stroke-width="'+(n==='pause'?3:1.75)+'" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="'+paths[n]+'"/></svg>'
+const logo=s=>`<svg class="icon" width="${s}" height="${s}" viewBox="0 0 32 32"><defs><linearGradient id="ultra${s}" x2=".4" y2="1"><stop stop-color="#48c3ff"/><stop offset="1" stop-color="#0554ee"/></linearGradient></defs><rect width="32" height="32" rx="8" fill="url(#ultra${s})"/><path transform="translate(4 3.5)" d="${paths.logo}" fill="none" stroke="white" stroke-width="2.35" stroke-linecap="round"/></svg>`
+const pix=`<svg width="20" height="20" viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#137dfa"/><path d="M6 20V5H14A6 6 0 0 1 14 17H11V13H14A2 2 0 1 0 14 9H10V20" fill="white"/><path fill="#ffcb41" d="M13 14L21 10 18 19Z"/></svg>`
+$('.brand').innerHTML=logo(37)+'ultracapture'
+const pages={general:'通用',pad:'触控板',mouse:'Magic Mouse',advanced:'高级',about:'关于'},actions={'PixPin 截图':['⌃','1'],'退出当前应用':['⌘','Q'],'系统区域截图':['⇧','⌘','4'],'自定义快捷键':[]}
+const base={pad:{on:true,action:'PixPin 截图',sense:50},mouse:{on:true,action:'退出当前应用',sense:60},theme:'浅色',boot:false,motion:true,guard:true,delay:'800 毫秒',auth:true,paused:false}
+let state=structuredClone(base),page='pad',timer,recording=false,pending=[],test=false,drag,progress=0
+try{Object.assign(state,JSON.parse(localStorage.getItem('ultracapture-v1')))}catch{}
+function save(){try{localStorage.setItem('ultracapture-v1',JSON.stringify(state))}catch{}}
+const device=()=>state[page],keys=d=>d.action==='自定义快捷键'?d.custom:actions[d.action],active=()=>state.auth&&!state.paused
+const btn=(action,text,cls='',title='')=>`<button data-do="${action}" class="${cls}" title="${title}" ${title?'aria-label="'+title+'"':''}>${text}</button>`
+const toggle=(id,v,label)=>`<button role="switch" class="switch" aria-label="${label}" aria-checked="${v}" data-do="toggle:${id}"></button>`
+const pick=(id,v,list)=>`<label class="pick">${v==='PixPin 截图'?pix:''}${v}${icon('chev',14)}<select aria-label="${{action:'执行动作',theme:'外观',delay:'冷却时间'}[id]}" id="${id}">${list.map(o=>'<option '+(o===v?'selected':'')+'>'+o+'</option>').join('')}</select></label>`
+const row=(text,control,desc='')=>`<div class="row"><div>${text}${desc?'<p>'+desc+'</p>':''}</div>${control}</div>`
+const status=()=>`<span class="inline"><i class="dot ${active()?'':'off'}"></i>${!state.auth?'等待授权':state.paused?'已暂停':'运行中'}</span>`
+function clock(){let d=new Date();$('#time').textContent=(d.getMonth()+1)+'月'+d.getDate()+'日 周'+'日一二三四五六'[d.getDay()]+' '+d.toTimeString().slice(0,5)}
+$('#bar').innerHTML=`<svg width="18" height="21" viewBox="0 0 24 26" fill="currentColor"><path d="M13 6C13 3 15 1 18 1Q18 5 13 6M12 8C3 3 -1 14 6 23C9 27 10 22 14 24Q19 27 22 18Q15 14 21 9Q18 5 12 8"/></svg>`+btn('app','<b>ultracapture</b>')+btn('window','窗口','extra')+btn('help','帮助','extra')+'<span class="spacer"></span>'+btn('menu',icon('logo',20),'','ultracapture 菜单')+'<span class="inline">'+icon('battery',22)+icon('wifi',19)+'<span id="time"></span></span>'
+clock();setInterval(clock,10000)
+function art(mouse){
+let pts=mouse?[[96,66],[125,56],[154,66]]:[[101,66],[155,40],[219,34],[280,58],[251,138]], cx=194,cy=94
+return `<svg viewBox="0 0 ${mouse?250:390} 188" aria-label="${mouse?'三指下滑':'五指捏合'}示意图"><defs>
+<linearGradient id="metal" x1="0" x2=".15" y2="1"><stop stop-color="#fafbfc"/><stop offset=".47" stop-color="#eef0f3"/><stop offset="1" stop-color="#dfe2e7"/></linearGradient>
+<radialGradient id="glass" cx=".35" cy=".32" r=".7"><stop stop-color="white"/><stop offset=".86" stop-color="#f3f5f9"/><stop offset="1" stop-color="#ced4db"/></radialGradient>
+<filter id="shade" x="-50%" width="200%" y="-50%" height="200%"><feDropShadow dx="0" dy="6" stdDeviation="5" flood-color="#263e5f" flood-opacity=".19"/></filter></defs>
+<g filter="url(#shade)">${mouse?'<rect x="72" y="8" width="106" height="170" rx="53" fill="url(#glass)" stroke="#aeb7c2"/><path d="M125 10V34" stroke="#d3d9e0"/>':'<rect x="65" y="15" width="260" height="160" rx="14" fill="#b9bec5" stroke="#9ba5b1"/><rect x="65" y="13" width="260" height="160" rx="14" fill="url(#metal)" stroke="#aeb4bf"/><rect x="66" y="14" width="258" height="158" rx="13" fill="none" stroke="white"/>'}</g>
+${mouse?'':'<circle cx="194" cy="94" r="16" fill="#0084ff0a" stroke="#238bff" stroke-opacity=".52" stroke-dasharray="2 3"/><circle cx="194" cy="94" r="3" fill="#168aff"/>'}
+${pts.map(([x,y])=>{
+let a=mouse?90:Math.atan2(cy-y,cx-x)*180/Math.PI,L=mouse?53:Math.hypot(cy-y,cx-x)-25
+return `<g transform="translate(${x} ${y}) rotate(${a})"><path class="arrow" d="M17 0H${L}m-5 -5l5 5 -5 5" fill="none" stroke="#1684fa" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/><g class="finger" data-l="${L}"><circle r="14" fill="#1589ff24"/><circle r="10" fill="#2089ff" stroke="white" stroke-width="1.6"/></g></g>`}).join('')}</svg>`}
+function move(root,v){root.querySelectorAll('.finger').forEach(el=>el.setAttribute('transform','translate('+el.dataset.l*v+' 0)'));root.querySelectorAll('.arrow').forEach(el=>el.style.opacity=1-v)}
+let animation
+function replay(){cancelAnimationFrame(animation);let t=performance.now();function frame(now){let u=Math.min(1,(now-t)/1650);move(article,Math.sin(Math.PI*u)**2);if(u<1)animation=requestAnimationFrame(frame)}animation=requestAnimationFrame(frame)}
+const chips=k=>k.map(s=>'<kbd>'+s.replaceAll('&','&amp;').replaceAll('<','&lt;')+'</kbd>').join('')
+function gesture(){
+let d=device(),mouse=page==='mouse'
+return `<div class="stage">${art(mouse)}${btn('replay',icon('replay',17),'circle','重播手势')}</div>
+<div class="line gesture"><div><h2>${mouse?'三指下滑':'五指捏合'}</h2><p>${mouse?'在 Magic Mouse 表面用三根手指同时向下滑动':'在触控板上用五根手指向中心捏合'}</p></div>${toggle('on',d.on,'启用手势')}</div>
+<div class="group">
+${[['bolt','执行动作',pick('action',d.action,Object.keys(actions))],['key','快捷键','<div class="keys">'+chips(keys(d))+btn('record',icon('edit',16),'muted','录制快捷键')+'</div>'],['speed','灵敏度',`<div class="inline range"><span>低</span><input type="range" min="0" max="100" value="${d.sense}" id="sense" aria-label="灵敏度"><span>高</span></div>`]].map(([i,t,c])=>'<div class="row"><span class="inline">'+icon(i,17)+t+'</span>'+c+'</div>').join('')}</div>
+<footer>${btn('reset','恢复默认设置','btn')}${btn('test',icon('play',15)+'测试手势','primary')}</footer>`}
+function render(){
+save();cancelAnimationFrame(animation)
+document.body.classList.toggle('dark',state.theme==='深色'||state.theme==='跟随系统'&&matchMedia('(prefers-color-scheme: dark)').matches)
+$('nav').innerHTML=Object.entries(pages).map(([k,v])=>(k==='pad'?'<small>设备</small>':k==='advanced'?'<small>其他</small>':'')+btn(k,icon(k,19)+v,k===page?'active':'')).join('')
+$('.run').innerHTML=status()+btn(state.auth?'pause':'welcome',icon(!state.auth?'about':state.paused?'play':'pause',17),'',!state.auth?'去授权':state.paused?'继续运行':'暂停手势')
+let html=`<header class="line"><h1>${pages[page]}</h1>${['pad','mouse'].includes(page)?'<span class="inline" title="模拟连接状态"><i class="dot"></i>已连接</span>':''}</header>`
+if(page==='general')html+='<div class="sub">启动与外观</div><div class="group">'+row('登录时自动启动',toggle('boot',state.boot,'登录时自动启动'))+row('外观',pick('theme',state.theme,['浅色','深色','跟随系统']))+row('自动演示手势',toggle('motion',state.motion,'自动演示手势'),'切换设备时播放一次手势动画')+'</div><div class="sub">运行与权限</div><div class="group">'+row('手势识别',toggle('paused',!state.paused,'手势识别'),state.paused?'已暂停所有设备':'已开启全局手势识别')+row('辅助功能',btn('welcome',state.auth?'管理权限':'去授权','btn'),state.auth?'已授权（模拟）':'需要授权才能发送快捷键')+'</div><footer>'+btn('welcome','查看首次使用引导','btn')+'<small>仅保存到当前浏览器</small></footer>'
+else if(page==='advanced')html+='<div class="sub">手势识别</div><div class="group">'+row('防止重复触发',toggle('guard',state.guard,'防止重复触发'),'手指全部离开设备后，才允许再次触发')+row('冷却时间',pick('delay',state.delay,['400 毫秒','800 毫秒','1 秒','2 秒']),'同一手势两次触发之间的最短间隔')+'</div><div class="sub">原型工具</div><div class="group">'+row('模拟辅助功能权限',toggle('auth',state.auth,'模拟辅助功能权限'),'关闭后可体验未授权状态')+row('重置所有偏好',btn('allreset','重置…','btn'),'恢复两个设备及通用设置')+'</div>'
+else if(page==='about')html+='<div class="center">'+logo(84)+'<h1>ultracapture</h1><small>1.0 · HTML 交互原型</small><p>用熟悉的手势，完成截图与应用退出。</p></div><div class="group">'+row('关于本次体验',btn('help','操作指南','btn'),'设备、权限和系统动作均为模拟。')+row('首次启动',btn('welcome','查看引导','btn'))+'</div>'
+else html+=gesture()
+article.innerHTML=html
+}
+render()
+function toast(s){clearTimeout(timer);$('#toast').textContent=s;$('#toast').hidden=false;timer=setTimeout(()=>$('#toast').hidden=true,2500)}
+function show(title,body,foot=''){modal.innerHTML='<div class="line"><h2>'+title+'</h2>'+btn('cancel',icon('close'),'circle','关闭')+'</div>'+body+(foot?'<footer>'+foot+'</footer>':'');modal.showModal()}
+function dismiss(){if(test)cancelAnimationFrame(animation);modal.close();modal.innerHTML='';recording=test=false;drag=null}
+modal.oncancel=e=>{e.preventDefault();dismiss()}
+function record(){pending=[];recording=true;show('录制快捷键','<p>按下修饰键和一个字母、数字或方向键，按 Esc 取消。浏览器保留的组合键可能无法录制。</p><div class="keys" id="capture">等待按键…</div><p>保存后将切换为自定义快捷键。请确保与目标应用的设置一致。</p>',btn('cancel','取消','btn')+btn('apply','保存','primary'));$('[data-do=apply]').disabled=true}
+function progressTo(value){
+progress=Math.min(1,Math.max(0,value));move(modal,progress);$('#meter').style.width=progress*100+'%';$('#amount').textContent=Math.round(progress*100)+'%';$('#result').textContent=progress===1?'识别成功 · '+device().action:progress?'正在识别…':'等待手势'
+}
+function startTest(){cancelAnimationFrame(animation);move(article,0);test=true;let mouse=page==='mouse';show(mouse?'测试三指下滑':'测试五指捏合',`<p>在下方区域${mouse?'向下拖动':'从蓝点向中心拖动'}，或按空格播放模拟手势。</p><div class="stage testing" tabindex="0">${art(mouse)}</div><div class="progress"><div id="meter"></div></div><div class="line"><b id="result" role="status"></b><span id="amount"></span></div><p>仅模拟识别，不会发送快捷键。${!active()||!device().on?'当前手势未在后台运行。':''}</p>`,btn('simulate','模拟手势','btn')+btn('cancel','完成','primary'));progressTo(0)
+let el=$('.testing')
+el.onpointerdown=e=>{cancelAnimationFrame(animation);el.setPointerCapture(e.pointerId);let r=el.getBoundingClientRect();drag={x:e.clientX,y:e.clientY,cx:r.left+r.width/2,cy:r.top+r.height/2,scale:Math.min(r.width/(mouse?250:390),r.height/188)};progressTo(0)}
+el.onpointermove=e=>{if(!drag)return;let {x,y,cx,cy,scale}=drag,dist=mouse?e.clientY-y:Math.hypot(x-cx,y-cy)-Math.hypot(e.clientX-cx,e.clientY-cy);progressTo(dist/((mouse?70:47)-device().sense*.3)/scale);if(progress===1)drag=null}
+el.onpointerup=el.onpointercancel=()=>{drag=null;if(progress<1)progressTo(0)}
+}
+function simulate(){cancelAnimationFrame(animation);let t=performance.now();function tick(now){if(!test)return;progressTo((now-t)/850);if(progress<1)animation=requestAnimationFrame(tick)}animation=requestAnimationFrame(tick)}
+function menu(a,el){
+if(!pop.hidden&&pop.dataset.type===a){pop.hidden=true;return}
+pop.dataset.type=a;pop.hidden=false;pop.style.left=Math.max(5,Math.min(innerWidth-291,el.getBoundingClientRect().left-(a==='menu'?160:0)))+'px'
+pop.innerHTML=(a==='menu'?'<div class="line"><b>ultracapture</b>'+status()+'</div><hr>'+['pad','mouse'].map(k=>btn(k,'<span class="inline">'+icon(k)+pages[k]+'</span><small>'+(state[k].on?(k==='pad'?'五指捏合':'三指下滑'):'已关闭')+'</small>')).join('')+'<hr>':'')+(a==='app'?btn('about','关于 ultracapture'):'')+btn('open','显示设置窗口 <small>⌘ ,</small>')+btn(state.auth?'pause':'welcome',!state.auth?'辅助功能授权':state.paused?'恢复手势':'暂停手势')+btn('welcome','首次使用引导')+'<hr>'+btn('quit','退出 ultracapture <small>⌘ Q</small>')
+}
+function handle(a,el){
+if(['app','menu','window'].includes(a)){menu(a,el);return}
+pop.hidden=true
+if(Object.hasOwn(pages,a)||a==='open'){win.hidden=false;if(a!=='open')page=a;render();if($('.stage')&&state.motion&&!matchMedia('(prefers-reduced-motion: reduce)').matches)replay();return}
+if(a.startsWith('toggle:')){let k=a.split(':')[1],o=k==='on'?device():state;o[k]=!o[k];render();return}
+switch(a){
+case 'close':win.hidden=true;toast('点击顶部菜单栏的 ultracapture 重新打开设置');break
+case 'zoom':win.classList.toggle('large');break
+case 'quit':win.hidden=true;show('ultracapture 已退出','<p>本次模拟已停止，偏好设置已保留。</p>',btn('cancel','关闭','btn')+btn('restart','重新启动','primary'));break
+case 'restart':dismiss();win.hidden=false;render();break
+case 'pause':state.paused=!state.paused;render();toast(state.paused?'已暂停所有手势':'已恢复手势');break
+case 'replay':replay();break
+case 'cancel':dismiss();break
+case 'record':record();break
+case 'apply':if(pending.length){device().action='自定义快捷键';device().custom=pending;dismiss();render();toast('快捷键已保存')}break
+case 'test':startTest();break
+case 'simulate':simulate();break
+case 'reset':case 'allreset':show('恢复默认设置？','<p>将重置'+(a==='reset'?pages[page]+' 的动作、快捷键和灵敏度。':'所有设备和应用的偏好设置。')+'</p>',btn('cancel','取消','btn')+btn(a==='reset'?'restore':'restoreAll','确认恢复','primary'));break
+case 'restore':case 'restoreAll':if(a==='restore')state[page]=structuredClone(base[page]);else state=structuredClone(base);dismiss();render();toast('已恢复默认设置');break
+case 'help':show('操作指南','<div class="group">'+row('01　选择设备','','在左侧切换触控板和 Magic Mouse。点击演示图右下角重播。')+row('02　设置动作','','点击动作名称或铅笔修改组合键。PixPin 预设为 ⌃ 1。')+row('03　测试手势','','拖动模拟触点，调高灵敏度可缩短触发距离。')+row('04　菜单栏','','点击顶部 Wi-Fi 左侧的应用图标，暂停手势或重新打开窗口。')+'</div><p>这是 HTML 原型，不读取设备，也不会更改系统设置。</p>',btn('welcome','查看引导','btn')+btn('cancel','知道了','primary'));break
+case 'welcome':show('首次使用','<div class="center">'+logo(66)+'<h1>欢迎使用 ultracapture</h1><p>五指捏合开启 PixPin，三指下滑退出当前应用。</p></div><div class="group">'+row('辅助功能权限',btn('auth',state.auth?'已授权 ✓':'模拟授权','btn'),'用于发送快捷键')+'</div><p>此处仅演示授权流程，不会请求系统权限。</p>',btn('cancel','稍后设置')+btn('begin','开始使用','primary'));$('[data-do=begin]').disabled=!state.auth;break
+case 'auth':state.auth=!state.auth;render();handle('welcome');break
+case 'begin':dismiss();handle('pad');break
+}}
+document.addEventListener('click',e=>{let el=e.target.closest('[data-do]');if(el)handle(el.dataset.do,el);else if(!pop.contains(e.target))pop.hidden=true})
+document.oninput=e=>{if(e.target.id==='sense'){device().sense=+e.target.value;save()}}
+document.onchange=e=>{let {id,value}=e.target;if(id==='action'){if(value==='自定义快捷键'){e.target.value=device().action;record();return}device().action=value}else if(['theme','delay'].includes(id))state[id]=value;else return;render()}
+matchMedia('(prefers-color-scheme: dark)').onchange=()=>{if(state.theme==='跟随系统')render()}
+document.addEventListener('keydown',e=>{
+if(e.key==='Escape'){pop.hidden=true;return}
+if(recording&&e.key!=='Tab'&&e.key!=='Enter'){e.preventDefault();let k=[e.ctrlKey?'⌃':'',e.altKey?'⌥':'',e.shiftKey?'⇧':'',e.metaKey?'⌘':''].filter(Boolean),letter=/^(Key[A-Z]|Digit[0-9])$/.test(e.code)?e.code.at(-1):({Space:'空格',ArrowUp:'↑',ArrowRight:'→',ArrowLeft:'←',ArrowDown:'↓'})[e.code]
+pending=k.length&&letter?[...k,letter]:[];$('#capture').innerHTML=pending.length?chips(pending):k.length?chips(k):'请同时按下修饰键';$('[data-do=apply]').disabled=!pending.length;return}
+if(test&&e.code==='Space'&&e.target.tagName!=='BUTTON'){e.preventDefault();if(!e.repeat)simulate()}
+if(!modal.open&&e.metaKey&&e.key===','){e.preventDefault();handle('open')}
+})
+</script></html>
