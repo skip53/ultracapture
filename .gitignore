@@ -4,6 +4,8 @@
 *.dmg
 *.zip
 *.png
+!docs/screenshots/
+!docs/screenshots/*.png
 *.log
 .signing.env
 *.xcuserstate

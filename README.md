@@ -8,6 +8,14 @@ ultracapture 是一款常驻菜单栏的手势工具：在触控板上**五指�
 
 > 当前发布包使用本机 Apple Development 签名，未公证。它适合自用与测试，正式面向公众分发前应改用 Developer ID 并完成公证。手势底层使用 macOS 私有 MultitouchSupport 框架，系统更新可能影响兼容性。
 
+## 界面
+
+![触控板：五指捏合调用 PixPin 截图](docs/screenshots/touchpad.png)
+
+| Magic Mouse：三指下滑退出当前应用 | 通用：启动、外观与权限 |
+| --- | --- |
+| ![Magic Mouse：三指下滑设置](docs/screenshots/magic-mouse.png) | ![通用设置](docs/screenshots/general.png) |
+
 ## 为什么还要做一个手势工具
 
 BetterTouchTool（下称 BTT）是一款优秀且功能极其丰富的 macOS 工具。问题不在于它做得不够多，而在于它一直在做加法：随着版本一轮轮迭代，功能不断叠加，安装体积也从早期约 5 MB 增长到今天的 100 MB 以上。
@@ -72,81 +80,15 @@ BetterTouchTool（下称 BTT）是一款优秀且功能极其丰富的 macOS 工
 4. 首次使用需要主动点击「开始使用」。回到其他应用后，先测试 PixPin 截图；确认无误并关闭不需要的设备手势后，再测试退出当前应用。`⌘ Q` 可能让未保存内容丢失，请使用无重要数据的应用测试。
 5. 在系统设置中关闭与目标手势冲突的系统手势或第三方映射。它们可能同时收到系统事件，应用无法阻止其他程序响应同一输入。
 
-## 环境
+## 开发与构建
 
-- Apple Silicon Mac，部署目标 macOS 15 及以上。
-- Apple Command Line Tools（Swift、Clang、codesign、iconutil、hdiutil）。
-- 本机钥匙串中有效的 Apple Development 证书。
-- 可选：已安装并启动 PixPin。默认截图快捷键为 `⌃ 1`，与本设置不一致时请在应用内录制实际组合键。
-
-## 构建
-
-先准备本机签名配置。该文件保存在工作区，不会随仓库提交：
+需要 Apple Silicon Mac、macOS 15 及以上、Apple Command Line Tools 与有效的 Apple Development 证书。签名配置保存在本地 `.signing.env`，不随仓库提交。
 
 ```sh
-cp .signing.env.example .signing.env
-security find-identity -v -p codesigning   # 找到 Apple Development 的 40 位指纹
+cp .signing.env.example .signing.env   # 填入签名指纹与校验值
+bash build.sh                          # 编译并验证固定签名
+bash package.sh                        # 生成 ultracapture.dmg
+bash test.sh                           # 合成手势与状态测试
 ```
 
-首次签名后，将 `SIGN_IDENTITY` 填入指纹，并把命令输出的哈希填入 `.signing.env`：
-
-```sh
-bash build.sh
-codesign -d -r- ultracapture.app 2>&1 | sed -n 's/^designated => //p' | shasum -a 256
-codesign -dv ultracapture.app 2>&1 | grep '^TeamIdentifier=' | shasum -a 256
-```
-
-完成配置后重新运行：
-
-```sh
-bash build.sh       # 编译并验证固定签名；失败时不回退到临时签名
-bash package.sh     # 打包为 ultracapture.dmg 并验证
-```
-
-`build.sh` 会暂存新产物，验证通过后再替换工作区中的 `ultracapture.app`。也可以设置 `ULTRACAPTURE_SIGNING_CONFIG` 指向其他本机签名配置。证书或团队改变时，发布校验会失败。
-
-## 更新与稳定身份
-
-macOS 依据代码签名中的指定要求（Designated Requirement）识别应用。自动生成的固定 Apple Development 签名比临时签名更稳定。请保持同一证书/团队、Bundle ID（`local.ultracapture.mac`）和固定安装路径 `/Applications/ultracapture.app`。
-
-续期证书时，应使用同一开发团队。替换证书后先将其指纹写入 `SIGN_IDENTITY`，核对实际生成的指定要求，再更新本机校验值。不要仅为消除警告而放宽发布校验。
-
-升级前保留上一份固定签名应用：
-
-```sh
-bash Tests/Signing.sh /path/to/previous/ultracapture.app ultracapture.app
-```
-
-验证只确认两个不同构建满足彼此的指定要求，不保证 macOS 的具体授权策略。不要同时运行安装目录、DMG 和工作区中的多份副本。
-
-## 测试
-
-```sh
-bash test.sh             # 合成轨迹回放
-bash test.sh permissions # 自动刷新、拒绝、定时重试、防循环测试
-bash test.sh welcome     # 引导与应用状态测试
-bash test.sh layout      # 五个原生页面尺寸检查，需要图形会话
-```
-
-硬件探针：
-
-```sh
-bash probe.sh
-./build/verify 30
-```
-
-建议先连接 Magic Mouse 再启动探针。`mask` 为检测到的设备位掩码：1 表示内置触控板，2 表示鼠标，3 表示两者。`peak` 是有效触点数量峰值，`gestures` 是识别次数。设备启动成功并不等于某种真实手势已验证，探针不发送快捷键。
-
-## 目录
-
-- `Sources/`：SwiftUI 界面、手势引擎、设置、权限刷新和 C 触控桥接。
-- `Tests/`：合成手势回放、刷新行为、引导状态与签名验证工具。
-- `Tools/`：签名配置辅助与图标生成源。`Icon.icns` 是运行时资源。
-- `docs/ultracapture.html`：交互原型。
-- `docs/menu-icon-options.html`：菜单栏图标尺寸方案。
-
-构建产物、安装包、备份、截图和 `.signing.env` 均由 `.gitignore` 排除，不进入版本历史；正式安装包通过 GitHub Releases 发布。
-
-## 验收边界
-
-已有测试验证合成手势识别、状态切换、刷新流程及跨版本签名身份。真实设备手势、休眠恢复、蓝牙重连、登录启动、系统授权继承和具体快捷键效果依赖实际环境，发布前应在目标 Mac 上验证。首次授权迁移与自动重开不能通过撤销现有授权来测试。
+自行构建时请保持同一证书/团队、Bundle ID（`local.ultracapture.mac`）与固定安装路径 `/Applications/ultracapture.app`，以延续 macOS 权限授权。
